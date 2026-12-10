@@ -3,8 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>ASCII Lily Bouquet</title>
-<meta name="description" content="A richly detailed animated lily bouquet and an interactive birthday letter for Raine, set in a quiet, starry night garden.">
-<meta name="claude:search" content="An animated bouquet of eleven ASCII lilies in a night garden, with a button that opens a handwritten birthday letter for Raine.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Parisienne&display=swap">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -59,8 +57,8 @@
 </style>
 </head>
 <body>
-<p class="replay-hint">tap the garden to watch it bloom again</p>
-<canvas id="c" role="img" aria-label="Animated ASCII bouquet of eleven lilies with freckled petals, golden stamens, and leafy green stems.">Your browser does not support the animated lily bouquet.</canvas>
+<p class="replay-hint">tap anywhere to replay</p>
+<canvas id="c" role="img" aria-label="Animated ASCII bouquet of eleven lilies with freckled petals, golden stamens, and leafy green stems."</canvas>
 <button class="letter-trigger" id="openLetter" type="button" aria-haspopup="dialog" aria-controls="birthdayLetter">
   <span class="envelope-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/><path d="m4.5 17 5.2-4.4M19.5 17l-5.2-4.4"/></svg></span>
   <span><strong>A birthday letter</strong><em>sealed with love</em></span>
@@ -69,10 +67,11 @@
   <article class="letter-paper">
     <button class="letter-close" id="closeLetter" type="button" aria-label="Close birthday letter">×</button>
     <p class="letter-kicker">a little note for you</p>
-    <h1 class="letter-title" id="letterTitle">Happy birthday, Raine! 🌸</h1>
+    <h1 class="letter-title" id="letterTitle">Happiest birthday, Raine!</h1>
     <div class="letter-copy">
       <p>I considered buying you flowers, but they'd be dead in a week. These run on code, so they'll bloom forever (or until you close the tab).</p>
-      <p>Hope your day is a 10/10 with zero bugs.</p>
+      <p>I guess the giver deserves to be given something too, right? You deserve to receive the same kindness and love that you so freely give to others.</p>
+      <p>Thank you for being that friend I can always run to whenever there's something I can't bring myself to tell anyone else lol. I'm really grateful to have someone like you in my life.</p>
     </div>
     <p class="letter-sign">Love you!</p>
   </article>
