@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ASCII Lily Bouquet</title>
+<meta name="description" content="A richly detailed animated lily bouquet and an interactive birthday letter for Raine, set in a quiet, starry night garden.">
+<meta name="claude:search" content="An animated bouquet of eleven ASCII lilies in a night garden, with a button that opens a handwritten birthday letter for Raine.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root { --bg:#05060a; --fg:#e9dfcf; color-scheme: dark; box-sizing:border-box;
+          padding-top: env(safe-area-inset-top,0px); padding-bottom: env(safe-area-inset-bottom,0px); }
+  @media (prefers-color-scheme: dark){ :root{ --bg:#05060a; --fg:#e9dfcf; } }
+  :root[data-theme="dark"]{ --bg:#05060a; --fg:#e9dfcf; }
+  html,body{ height:100%; margin:0; background:var(--bg); color:var(--fg); }
+  body{ overflow:hidden; font-family: Georgia, "Times New Roman", serif; }
+  canvas{ position:absolute; inset:0; width:100%; height:100%; }
+  .replay-hint{ position:fixed; z-index:1; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+    transform:translateX(-50%); margin:0; color:#d9d1c3; opacity:.7; font-size:12px; letter-spacing:.04em;
+    text-shadow:0 1px 10px #05060a; pointer-events:none; white-space:nowrap; }
+  .letter-trigger{ position:fixed; z-index:2; right:max(28px,5vw); bottom:calc(env(safe-area-inset-bottom,0px) + 42px);
+    display:flex; align-items:center; gap:12px; padding:11px 18px 11px 12px; border:1px solid rgba(225,188,133,.5);
+    border-radius:999px; color:#f4e7d2; background:rgba(34,20,30,.88); box-shadow:0 8px 30px #0008,0 0 22px #a3416540;
+    font:500 15px Georgia,serif; cursor:pointer; backdrop-filter:blur(10px); transition:transform .2s,border-color .2s,background .2s; }
+  .letter-trigger:hover{ transform:translateY(-3px); border-color:#e8c58c; background:rgba(63,31,49,.94); }
+  .letter-trigger:focus-visible,.letter-close:focus-visible{ outline:3px solid #e8c58c; outline-offset:4px; }
+  .envelope-icon{ width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:#f5d69a;
+    background:linear-gradient(145deg,#794052,#321d31);box-shadow:inset 0 0 0 1px #e9c78c66; }
+  .letter-trigger svg{ width:19px;height:19px; }
+  .letter-trigger span:last-child{ display:grid;gap:2px;text-align:left; }
+  .letter-trigger strong{font-weight:500;}
+  .letter-trigger em{font:italic 11px Georgia,serif;color:#cfbca8;opacity:.82;}
+  .letter-dialog{ box-sizing:border-box; width:min(560px,calc(100vw - 32px)); max-width:none; max-height:min(88dvh,760px);
+    overflow:auto; padding:0; border:1px solid #d6bd91; border-radius:5px; color:#34242b;
+    background:linear-gradient(135deg,#fff8e9,#f2e5cd 52%,#e9d7ba); box-shadow:0 26px 90px #000b,0 0 0 7px #ead7b51a; }
+  .letter-dialog[open]{ animation:letter-arrive .38s cubic-bezier(.2,.8,.2,1) both; }
+  .letter-dialog::backdrop{ background:radial-gradient(ellipse at 48% 45%,#110b12a8,#030308e8); backdrop-filter:blur(3px); }
+  .letter-paper{ position:relative; min-height:380px; padding:clamp(28px,7vw,52px) clamp(25px,8vw,62px) 38px; }
+  .letter-paper::before{content:"";position:absolute;inset:10px;border:1px solid #b68b5a55;pointer-events:none;}
+  .letter-paper::after{content:"✦";position:absolute;top:17px;left:50%;transform:translateX(-50%);padding:0 13px;
+    color:#a66a52;background:#f8efdd;font-size:16px;}
+  .letter-close{position:absolute;z-index:1;right:19px;top:19px;width:38px;height:38px;border:1px solid #9f765966;
+    border-radius:50%;color:#65444a;background:#f8efdd;cursor:pointer;font:22px/1 Georgia,serif;}
+  .letter-close:hover{background:#ead8bd;}
+  .letter-kicker{margin:11px 0 12px;text-align:center;text-transform:uppercase;letter-spacing:.22em;color:#936d60;font:11px Georgia,serif;}
+  .letter-title{margin:0 0 25px;text-align:center;color:#8c294c;font:600 clamp(31px,8vw,43px)/1.05 "Caveat","Bradley Hand","Segoe Script",cursive;}
+  .letter-copy{max-width:420px;margin:auto;color:#49363a;font:17px/1.8 Georgia,"Times New Roman",serif;}
+  .letter-copy p{margin:0 0 17px;}
+  .letter-sign{margin:24px 0 0;text-align:right;color:#8c294c;font:600 29px/1.1 "Caveat","Bradley Hand","Segoe Script",cursive;}
+  @keyframes letter-arrive{from{opacity:0;transform:translateY(18px) scale(.975)}to{opacity:1;transform:none}}
+  @media(max-width:600px){
+    .letter-trigger{right:50%;transform:translateX(50%);bottom:calc(env(safe-area-inset-bottom,0px) + 40px);}
+    .letter-trigger:hover{transform:translate(50%,-3px);}
+    .letter-paper{min-height:0;padding-top:39px;padding-bottom:29px;}
+    .letter-copy{font-size:16px;line-height:1.72;}
+    .replay-hint{bottom:calc(env(safe-area-inset-bottom,0px) + 13px);}
+  }
+  @media(prefers-reduced-motion:reduce){.letter-dialog[open]{animation:none}.letter-trigger{transition:none}}
+</style>
+</head>
+<body>
+<p class="replay-hint">tap the garden to watch it bloom again</p>
+<canvas id="c" role="img" aria-label="Animated ASCII bouquet of eleven lilies with freckled petals, golden stamens, and leafy green stems.">Your browser does not support the animated lily bouquet.</canvas>
+<button class="letter-trigger" id="openLetter" type="button" aria-haspopup="dialog" aria-controls="birthdayLetter">
+  <span class="envelope-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/><path d="m4.5 17 5.2-4.4M19.5 17l-5.2-4.4"/></svg></span>
+  <span><strong>A birthday letter</strong><em>sealed with love</em></span>
+</button>
+<dialog class="letter-dialog" id="birthdayLetter" aria-labelledby="letterTitle">
+  <article class="letter-paper">
+    <button class="letter-close" id="closeLetter" type="button" aria-label="Close birthday letter">×</button>
+    <p class="letter-kicker">a little note for you</p>
+    <h1 class="letter-title" id="letterTitle">Happy birthday, Raine! 🌸</h1>
+    <div class="letter-copy">
+      <p>I considered buying you flowers, but they'd be dead in a week. These run on code, so they'll bloom forever (or until you close the tab).</p>
+      <p>Hope your day is a 10/10 with zero bugs.</p>
+    </div>
+    <p class="letter-sign">Love you!</p>
+  </article>
+</dialog>
+<script>
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rand=rng(11);
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const cl=x=>x<0?0:x>1?1:x, ease=x=>{x=cl(x);return x*x*(3-2*x)};
+
+// point = [kind, flower, u, ox,oy,oz, cx,cy,cz, r,g,b, bright, bx,by,bz]
+//   kind 0 = stem, 1 = flower part (o = open pos, c = closed bud pos), 2 = leaf
+const pts=[];
+
+function tilt(p,rx,rz){
+  const y1=p[1]*Math.cos(rx)-p[2]*Math.sin(rx), z1=p[1]*Math.sin(rx)+p[2]*Math.cos(rx);
+  return [p[0]*Math.cos(rz)-y1*Math.sin(rz), p[0]*Math.sin(rz)+y1*Math.cos(rz), z1];
+}
+
+// One petal sampled twice: fully open (recurved) and closed (tall, narrow bud)
+function petal(L,W,phi,pal,spots,lift,rx,rz,seed=0){
+  const out=[], cs=Math.cos(phi), sn=Math.sin(phi);
+  const az=(r,y,l)=>[r*cs-l*sn, y, r*sn+l*cs];
+  for(let u=0.03;u<=1.0001;u+=0.035){
+    const w=W*Math.sin(Math.PI*Math.pow(u,0.7));
+    for(let v=-1;v<=1.0001;v+=0.08){
+      const lat=v*w;
+      // Lily tepals cup at the throat, then sweep back and curl at their tips.
+      const yO=L*(0.92*u-1.05*u*u)+lift*L*u+0.25*v*v*w+0.025*L*Math.sin(v*10+u*16+seed)*u;
+      const O=az(L*u,yO,lat);
+      const C=az(L*u*0.16,L*(1.0*u-0.1*u*u),lat*0.55);
+      let col=u<0.3?mix(pal[0],pal[1],u/0.3):mix(pal[1],pal[2],Math.min(1,Math.pow(Math.abs(v),2)*0.78+(u>0.78?(u-0.78)*3:0)));
+      // Fine longitudinal veins give each ASCII petal a ribbed, botanical surface.
+      const vein=Math.exp(-Math.pow((Math.abs(v)*5.2-Math.round(Math.abs(v)*5.2)),2)*18)*0.08;
+      col=col.map(c=>Math.min(255,c*(1+vein)));
+      const j=1+(rand()-0.5)*0.12; col=col.map(c=>Math.min(255,c*j));
+      let b=0.8+0.2*(1-Math.abs(v));
+      if(spots&&u>0.16&&u<0.68&&Math.sin(u*47+phi*5+seed)*Math.sin(v*31+u*13+seed)>0.58){col=[105,8,35];b=0.95;}
+      if(Math.abs(v)<0.07)b*=(spots?1.25:0.75);          // lily midrib
+      out.push({O:tilt(O,rx,rz),C:tilt(C,rx,rz),col,b:Math.min(1,b)});
+    }
+  }
+  return out;
+}
+
+const PAL={
+  pink:[[255,220,115],[224,38,115],[255,155,205]],
+  red:[[255,215,105],[190,12,45],[250,88,112]],
+  white:[[255,225,150],[255,248,224],[255,215,198]],
+  gold:[[255,220,90],[238,125,18],[255,205,72]],
+  peach:[[255,225,128],[242,92,62],[255,172,134]],
+};
+const FLOWERS=[ // [x,y,z], tiltX, tiltZ, size, palette
+  [[ 0.00, 0.60, 0.00],-0.10, 0.00,1.18,'red'],
+  [[-0.48, 0.40, 0.08],-0.20, 0.55,1.08,'pink'],
+  [[ 0.48, 0.40, 0.08],-0.10,-0.60,1.06,'white'],
+  [[-0.78, 0.02, 0.12],-0.25, 0.72,0.92,'white'],
+  [[ 0.77, 0.00, 0.12],-0.18,-0.72,0.93,'gold'],
+  [[-0.48,-0.28, 0.19],-0.45, 0.40,0.92,'gold'],
+  [[ 0.43,-0.27, 0.19],-0.40,-0.35,0.94,'peach'],
+  [[ 0.02, 0.05, 0.28],-0.80, 0.05,0.88,'pink'],
+  [[-0.82,-0.47, 0.02],-0.30, 0.86,0.72,'red'],
+  [[ 0.78,-0.48, 0.02],-0.30,-0.86,0.72,'red'],
+  [[ 0.00,-0.57, 0.22],-0.55, 0.02,0.70,'white'],
+];
+const G=[0,-1.05,0];
+
+FLOWERS.forEach(([P,rx,rz,s,name],f)=>{
+  const pal=PAL[name], L=0.45*s, W=0.19*s;
+  const rec=(parts)=>parts.forEach(q=>pts.push([1,f,0,q.O[0],q.O[1],q.O[2],q.C[0],q.C[1],q.C[2],q.col[0],q.col[1],q.col[2],q.b,0,0,0]));
+  // six tepals: 3 outer, 3 inner (wider)
+  for(let i=0;i<3;i++) rec(petal(L*1.08,W*0.94,i*2.094,pal,true,0,rx,rz,i+0.4));
+  for(let i=0;i<3;i++) rec(petal(L*1.0,W*1.12,i*2.094+1.047,pal,true,0,rx,rz,i+2.1));
+  // stamens + anthers + pistil
+  const add=(O,C,col,b)=>{const o=tilt(O,rx,rz),c=tilt(C,rx,rz);pts.push([1,f,0,o[0],o[1],o[2],c[0],c[1],c[2],col[0],col[1],col[2],b,0,0,0]);};
+  // Pale throat and six long filaments radiate from the lily's center.
+  for(let y=0.015;y<0.12;y+=0.014) for(let a=0;a<6.28;a+=0.18){
+    const r=0.025+y*0.22,x=r*Math.cos(a),z=r*Math.sin(a);
+    add([x,y,z],[x*0.1,y*0.8,z*0.1],[255,226,170],0.9);
+  }
+  for(let i=0;i<7;i++){
+    const a=i*0.9+0.3, len=L*(i==6?1.18:0.92);
+    for(let t=0.1;t<=1.001;t+=0.1){
+      const x=len*t*Math.cos(a)*0.5,y=len*(0.6*t-0.2*t*t),z=len*t*Math.sin(a)*0.5;
+      const pistil=(i==6);
+      add([x,y,z],[x*0.1,y*0.8,z*0.1],pistil?[235,235,180]:[225,215,160],0.7);
+    }
+    if(i<6){
+      const ex=len*Math.cos(a)*0.5,ey=len*0.4,ez=len*Math.sin(a)*0.5;
+      for(let k=0;k<9;k++) add([ex+(rand()-.5)*0.035,ey+(rand()-.5)*0.026,ez+(rand()-.5)*0.035],[ex*0.1,ey*0.9,ez*0.1],[168,65,22],1);
+    }
+  }
+  // stem: t=0 at bouquet gather point, t=1 at flower
+  const C=[P[0]*0.35,(P[1]+G[1])/2,P[2]*0.35];
+  for(let t=0;t<=1;t+=0.006){
+    const a=(1-t)*(1-t),b=2*t*(1-t),c=t*t;
+    const x=a*G[0]+b*C[0]+c*P[0],y=a*G[1]+b*C[1]+c*P[1]-0.02,z=a*G[2]+b*C[2]+c*P[2];
+    pts.push([0,f,t,x,y,z,x,y,z,60,185,70,0.8,0,0,0]);
+  }
+  // leaves that sprout from the stem as it grows past them
+  for(let n=0;n<2;n++){
+    const ta=0.3+0.3*n+rand()*0.1, phi=rand()*6.28;
+    const a=(1-ta)*(1-ta),b=2*ta*(1-ta),c=ta*ta;
+    const B=[a*G[0]+b*C[0]+c*P[0],a*G[1]+b*C[1]+c*P[1]-0.02,a*G[2]+b*C[2]+c*P[2]];
+    petal(0.42,0.05,phi,[[30,150,50],[60,200,70],[150,235,100]],false,0.45,0,0).forEach(q=>
+      pts.push([2,f,ta,q.O[0],q.O[1],q.O[2],0,0,0,q.col[0],q.col[1],q.col[2],q.b*0.85,B[0],B[1],B[2]]));
+  }
+});
+
+// ---------- render ----------
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const letterDialog=document.getElementById('birthdayLetter'),openLetter=document.getElementById('openLetter'),closeLetter=document.getElementById('closeLetter');
+const RAMP=" .,:;-~=+*#%@";
+let cols,rows,cw,ch,S,originX=0,originY=0,stars=[];
+function resize(){
+  const d=devicePixelRatio||1,W=innerWidth,H=innerHeight;
+  cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+  const fs=Math.max(8,Math.min(W,H)/62);
+  ctx.font='bold '+fs+'px "Courier New", monospace';ctx.textBaseline='top';
+  cw=ctx.measureText('M').width;ch=fs;
+  cols=Math.floor(W/cw);rows=Math.floor(H/ch);
+  // Keep the bouquet centered on phones and give it a little more room on wide screens.
+  const wide=W/H>1.2; document.body.classList.toggle('wide',wide);
+  if(wide){ originX=W*0.39; originY=H*0.55; S=Math.min(H/2.55,W*0.25); }
+  else{ originX=W/2; originY=H*0.52; S=Math.min(H/2.12,W/2.65); }
+  stars=Array.from({length:Math.floor(cols*rows/60)},()=>[rand()*cols|0,rand()*rows|0,rand()*6.28]);
+}
+addEventListener('resize',resize);resize();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(resize);
+
+const CYCLE=75; let t0=performance.now();
+cv.addEventListener('pointerdown',()=>{t0=performance.now();});
+openLetter.addEventListener('click',()=>letterDialog.showModal());
+closeLetter.addEventListener('click',()=>letterDialog.close());
+letterDialog.addEventListener('click',event=>{if(event.target===letterDialog)letterDialog.close();});
+letterDialog.addEventListener('close',()=>openLetter.focus());
+
+function frame(now){
+  let T=(now-t0)/1000; if(T>CYCLE){t0=now;T=0;}
+  const fade=T>CYCLE-1.5?(CYCLE-T)/1.5:1;
+  ctx.globalAlpha=1;ctx.fillStyle='#05060a';ctx.fillRect(0,0,innerWidth,innerHeight);
+  const gr=ctx.createRadialGradient(innerWidth/2,innerHeight*0.45,0,innerWidth/2,innerHeight*0.45,Math.min(innerWidth,innerHeight)*0.6);
+  gr.addColorStop(0,'rgba(90,30,70,0.35)');gr.addColorStop(1,'rgba(5,6,10,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,innerWidth,innerHeight);
+  ctx.fillStyle='#9aa';ctx.globalAlpha=0.5;
+  for(const s of stars) if(Math.sin(T*1.5+s[2])>0.3) ctx.fillText('.',s[0]*cw,s[1]*ch);
+  ctx.globalAlpha=fade;
+  // per-flower timeline: stem grows (2.2s), then the bud blooms (2.8s)
+  const tm=FLOWERS.map((fl,i)=>{const s0=0.3+i*0.5;return{g:ease((T-s0)/2.2),e:ease((T-s0-2.4)/2.8),P:fl[0]};});
+
+  const th=0.9*Math.sin(T*0.45),cs=Math.cos(th),sn=Math.sin(th);
+  const zb=new Float32Array(cols*rows).fill(-9),cell=new Array(cols*rows),sh=new Float32Array(cols*rows);
+  for(const p of pts){
+    const F=tm[p[1]];let x,y,z,br=p[12];
+    if(p[0]===0){
+      if(p[2]>F.g)continue;
+      x=p[3];y=p[4];z=p[5];
+      if(F.g<1&&p[2]>F.g-0.03)br=1;                    // glowing growing tip
+    }else if(p[0]===1){
+      if(F.g<1)continue;
+      const e=F.e,k=0.45+0.55*e;
+      x=F.P[0]+(p[6]+(p[3]-p[6])*e)*k;
+      y=F.P[1]+(p[7]+(p[4]-p[7])*e)*k;
+      z=F.P[2]+(p[8]+(p[5]-p[8])*e)*k;
+    }else{
+      const ls=ease((F.g-p[2])/0.25);if(ls<=0)continue;
+      x=p[13]+p[3]*ls;y=p[14]+p[4]*ls;z=p[15]+p[5]*ls;
+    }
+    const X=x*cs+z*sn,Z=-x*sn+z*cs,Y=y+0.03*Math.sin(T*1.2+x*3);
+    const k=1/(1-Z*0.18);
+    const cx=Math.round(originX/cw+X*k*S/cw),cy=Math.round(originY/ch-Y*k*S/ch);
+    if(cx<0||cx>=cols||cy<0||cy>=rows)continue;
+    const i=cy*cols+cx;
+    if(Z>zb[i]){zb[i]=Z;cell[i]=p;sh[i]=br;}
+  }
+  for(let i=0;i<cell.length;i++){
+    const p=cell[i];if(!p)continue;
+    const s=Math.max(0.4,Math.min(1,sh[i]*(0.8+0.25*zb[i])));
+    const m=0.85+0.3*s, glow=sh[i]>=1&&p[0]===0;
+    ctx.fillStyle=glow?'rgb(210,255,190)':`rgb(${p[9]*m|0},${p[10]*m|0},${p[11]*m|0})`;
+    ctx.fillText(RAMP[Math.max(1,Math.floor(s*(RAMP.length-1)))],(i%cols)*cw,((i/cols)|0)*ch);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
